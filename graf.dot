@@ -1,0 +1,37 @@
+digraph List
+{
+	rankdir=LR
+
+	node0 [shape=Mrecord, style="rounded, filled", label="0 | -12345 | next=1 | prev=2", fillcolor="grey"];
+	node1 [shape=Mrecord, style="rounded, filled", label="1 | 10 | next=3 | prev=0", fillcolor="pink"];
+	node2 [shape=Mrecord, style="rounded, filled", label="2 | 20 | next=0 | prev=3", fillcolor="pink"];
+	node3 [shape=Mrecord, style="rounded, filled", label="3 | 30 | next=2 | prev=1", fillcolor="pink"];
+	node4 [shape=Mrecord, style="rounded, filled", label="4 | -12345 | next=5 | prev=-1", fillcolor="blue"];
+	node5 [shape=Mrecord, style="rounded, filled", label="5 | -12345 | next=6 | prev=-1", fillcolor="blue"];
+	node6 [shape=Mrecord, style="rounded, filled", label="6 | -12345 | next=7 | prev=-1", fillcolor="blue"];
+	node7 [shape=Mrecord, style="rounded, filled", label="7 | -12345 | next=8 | prev=-1", fillcolor="blue"];
+	node8 [shape=Mrecord, style="rounded, filled", label="8 | -12345 | next=9 | prev=-1", fillcolor="blue"];
+	node9 [shape=Mrecord, style="rounded, filled", label="9 | -12345 | next=0 | prev=-1", fillcolor="blue"];
+
+	edge[color=red];
+  	node0 -> node1
+  	node1 -> node3
+	node3 -> node2
+	node2 -> node0
+
+	edge[color=gray]
+	node0 -> node2
+  	node2 -> node3
+	node3 -> node1
+	node1 -> node0
+
+	edge[color=blue]
+	node4
+	node4 [fillcolor="lightblue"]
+	node5 [fillcolor="lightblue"]
+	node6 [fillcolor="lightblue"]
+	node7 [fillcolor="lightblue"]
+	node8 [fillcolor="lightblue"]
+	node9 [fillcolor="lightblue"]
+	node9 -> node0
+}
