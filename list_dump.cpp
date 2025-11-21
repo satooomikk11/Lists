@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <assert.h>
+#include <time.h>
+#include <sys/time.h>
 
 #include "structs.h"
 #include "list_dump.h"
@@ -32,10 +34,18 @@ ListErr_t ListDump(List_t *list, const char *filename)
         return LIST_ERR_MEMORY;
     }
 
-    // чтобы не было перезаписи
-    int id = rand();
+    // приходится уточнять до микросекунд, потому что иначе идёт перезапись картинки
+    // struct timeval {
+    //     time_t      tv_sec;   // секунды (с 1 января 1970 года)
+    //     suseconds_t tv_usec;  // микросекунды (0 - 999999)
+    // };
+    struct timeval tv = {0};
+    gettimeofday(&tv, NULL);
+    long timestamp    = tv.tv_sec;
+    long microseconds = tv.tv_usec;
+    
     // сначала записываем в buffer форматированную строку
-    sprintf(buffer, "dot -Tpng %s -o png/test%d.png", filename, id);
+    sprintf(buffer, "dot -Tpng %s -o png/test%ld_%ld.png", filename, timestamp, microseconds);
 
     // запуск как бы из терминала, создание файла, преобразование текста в картинку
     // системный вызов
@@ -51,7 +61,7 @@ ListErr_t ListDump(List_t *list, const char *filename)
     FILE *html_file = fopen("dump.html", "a");
     if (html_file)
     {
-        MakeHTML(list, html_file, id); 
+        MakeHTML(list, html_file, timestamp, microseconds); 
         fclose(html_file);
     }
 
@@ -117,32 +127,54 @@ ListErr_t DotGenerateEdge(List_t *list, FILE *file)
     { 
         fprintf(file, "\tnode%d -> node%d\n", i, list->prev[i]);
     }
+    
     // синие - цепочка свободных ячеек
     fprintf(file, "\n\tedge[color=blue]\n");
 
-    fprintf(file, "\tnode%d\n", list->free);
-
-    for (int i = list->free; i != 0; i = list->next[i])
+    if (list->free != 0)
     {
-        fprintf(file, "\tnode%d [fillcolor=\"lightblue\"]\n", i);
-    
-        if (!list->next[i])
+        fprintf(file, "\tnode%d\n", list->free);
+        fprintf(file, "\tnode%d [fillcolor=\"lightblue\"]\n", list->free);
+        
+        // рисуем стрелочки между свободными узлами
+        for (int i = list->free; list->next[i] != 0; i = list->next[i])
         {
+            fprintf(file, "\tnode%d [fillcolor=\"lightblue\"]\n", list->next[i]);
             fprintf(file, "\tnode%d -> node%d\n", i, list->next[i]);
         }
+        
+        // последняя свободная ячейка
+        int last_free = list->free;
+        while (list->next[last_free] != 0)
+        {
+            last_free = list->next[last_free];
+        }
+        fprintf(file, "\tnode%d -> node%d\n", last_free, list->next[last_free]);
     }
 
     return LIST_OK;
 }
 
 // запись dump-а в html-файл
-ListErr_t MakeHTML(List_t *list, FILE *html_file, int test_id)
+ListErr_t MakeHTML(List_t *list, FILE *html_file, long timestamp, long microseconds)
 {
     assert(list);
     assert(html_file);
     
+    // получаем дату и время из timestamp
+    struct tm *timeinfo;
+    char time_buffer[80];
+    timeinfo = localtime(&timestamp);
+
+    // это красивый вывод времени
+    // time_buffer - буфер (массив char), куда запишется результат
+    // sizeof(time_buffer) - размер буфера (чтобы не выйти за границы)
+    // timeinfo - указатель на структуру tm с временем
+    strftime(time_buffer, sizeof(time_buffer), "%Y-%m-%d %H:%M:%S", timeinfo);
+    
+    
+    fprintf(html_file, "LIST DUMP - %s.%06ld (timestamp: %ld)\n", time_buffer, microseconds, timestamp);
     fprintf(html_file, "<pre>\n<hr>\n    <font size=\"10\"> ");
-    fprintf(html_file, "LIST DUMP\n");
 
     fprintf(html_file, "    data : ");
     for (size_t i = 0; i < list->capacity; i++)
@@ -184,7 +216,7 @@ ListErr_t MakeHTML(List_t *list, FILE *html_file, int test_id)
     }
     fprintf(html_file, "\n");
 
-    fprintf(html_file, "<img src=test%d.png>\n", test_id);
+    fprintf(html_file, "<img src=\"png/test%ld_%ld.png\" width=\"800\">\n\n", timestamp, microseconds);
 
     return LIST_OK;
 }
